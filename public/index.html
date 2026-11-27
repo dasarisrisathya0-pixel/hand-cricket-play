@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>hand cricket.play</title>
+    <!-- REAL SOCKET.IO CLOUD -->
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Lilita+One&family=Rajdhani:wght@600;700&display=swap">
+    <style>
+        :root{--saf:#ff9933;--grn:#1fc455;--red:#ff3b4e;--cy:#5ee7ff;--bg:#030b1c;--glass:rgba(8,20,46,.62);color-scheme:dark}
+        *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-tap-highlight-color:transparent}
+        html,body{height:100%;overflow:hidden;background:var(--bg);color:#fff;font:700 16px Rajdhani,system-ui,sans-serif;touch-action:manipulation}
+        h2,.btn,.sv,#msg,#flash,.key,.card,.code,.hf,.logo h1{font-family:Bungee,Impact,'Arial Black',sans-serif;font-weight:400}
+        
+        #bg{position:fixed;inset:0;z-index:0;overflow:hidden;background:radial-gradient(ellipse at 50% 18%,#1d33a0,#0a1450 55%,#050a2c)}
+        #bg::before{content:'';position:absolute;left:50%;top:24%;width:125vmin;height:125vmin;margin:-62vmin 0 0 -62vmin;border-radius:50%;background:repeating-conic-gradient(rgba(255,153,51,.2) 0 3deg,transparent 3deg 15deg),radial-gradient(circle,transparent 0 22%,rgba(255,153,51,.25) 22% 24%,transparent 24% 56%,rgba(255,153,51,.25) 56% 58%,transparent 58%);animation:spin 90s linear infinite}
+        #bg b{position:absolute;left:-30%;right:-30%;bottom:-5%;height:42%;background:repeating-linear-gradient(90deg,#0f6a1f 0 7%,#138808 7% 14%);transform:perspective(420px) rotateX(58deg);transform-origin:50% 100%;opacity:.85;box-shadow:inset 0 70px 60px -10px #030b1c}
+        @keyframes spin{to{transform:rotate(360deg)}}
+        
+        .screen{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center;opacity:0;pointer-events:none;transform:translateY(20px) scale(.97);transition:opacity .4s,transform .4s}
+        .screen.on{opacity:1;pointer-events:auto;transform:none}
+        
+        .logo small{display:block;letter-spacing:.5em;color:var(--cy);font-size:14px;margin-bottom:8px}
+        .logo h1{font-size:clamp(36px,12vw,80px);line-height:.95;text-transform:lowercase;filter:drop-shadow(0 4px 0 #050a2c) drop-shadow(3px 0 0 #050a2c) drop-shadow(-3px 0 0 #050a2c) drop-shadow(0 0 24px rgba(255,153,51,.6))}
+        .logo h1 span{display:inline-block;background:linear-gradient(180deg,#ff9933 0 36%,#fff 36% 66%,#1fb338 66%);-webkit-background-clip:text;background-clip:text;color:transparent}
+        
+        .btn{width:min(86vw,320px);padding:15px;margin:7px 0;border:2px solid rgba(255,255,255,.18);border-radius:14px;font-size:16px;color:#fff;cursor:pointer;--d:#070f4d;background:linear-gradient(#3558e0,#14298f);box-shadow:0 6px 0 var(--d),0 12px 20px rgba(0,0,0,.45);transition:transform .08s,box-shadow .08s}
+        .btn:active{transform:translateY(5px);box-shadow:0 1px 0 var(--d),0 3px 8px rgba(0,0,0,.5)}
+        .btn.o{--d:#8a4204;background:linear-gradient(#ffb04d,#e8740c);color:#1a0d00}
+        .btn.g{--d:#075a22;background:linear-gradient(#35d46a,#0f8a36)}
+        .btn.k{--d:#12151d;background:linear-gradient(#444b5c,#262b38);font-size:12px;padding:11px}
+        
+        input{width:min(86vw,320px);padding:14px;margin:8px 0;background:var(--glass);border:2px solid var(--saf);border-radius:12px;color:#fff;font:700 20px Rajdhani,sans-serif;text-align:center;outline:none;text-transform:uppercase}
+        h2{font-size:28px;color:var(--saf);margin-bottom:14px;text-shadow:0 0 18px rgba(255,153,51,.6)}
+        
+        #game{justify-content:flex-start;padding:0}
+        .top{width:100%;display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 8px}
+        .chip{background:linear-gradient(#fff8e6,#ffe3b0);color:#0a1450;border:3px solid #ff9933;box-shadow:0 6px 0 #b45f06;border-radius:999px;padding:6px 14px}
+        .chip b{color:#d4600a}
+        
+        .sb{width:calc(100% - 28px);max-width:460px;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(#fff8e6,#ffe3b0);color:#0a1450;border:3px solid #ff9933;border-radius:16px;padding:10px 18px;box-shadow:0 6px 0 #b45f06}
+        .tm{flex:1}.tm i{display:block;font-style:normal;font-size:13px;letter-spacing:.2em;color:#7a5a20}
+        .sv{font-size:38px;color:#138808}.vs{color:#e8740c;font-size:16px}
+        
+        .mid{flex:1;width:100%;display:flex;flex-direction:column;justify-content:center;align-items:center}
+        #msg{font-size:20px;min-height:30px;margin-bottom:10px;text-shadow:0 3px 0 rgba(0,0,0,.6)}
+        
+        .duel{display:flex;gap:18px;margin:2px 0 8px}
+        .card{width:112px;height:100px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:50px;border:2px solid rgba(255,255,255,.45);box-shadow:0 4px 0 rgba(0,0,0,.35)}
+        .card.u{background:linear-gradient(145deg,#f0c27a,#b8782e);color:#2a1500}
+        .card.c{background:linear-gradient(145deg,#ff5a66,#a3121f)}
+
+        .keys{width:100%;max-width:460px;padding:10px 12px 20px}
+        .kg{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}
+        .key{display:flex;align-items:center;justify-content:center;padding:15px 0;font-size:20px;font-weight:bold;border-radius:12px;background:linear-gradient(#fff6e2,#ffd7a0);color:#3a1d00;border:2px solid #ff9933;box-shadow:0 5px 0 #b45f06;cursor:pointer}
+        .key:active{transform:translateY(5px);box-shadow:0 0 0 #b45f06}
+        .lock .key{opacity:.4;pointer-events:none}
+
+        .sp{width:40px;height:40px;border:4px solid #333;border-top:4px solid #ff9933;border-radius:50%;animation:spin 1s linear infinite;margin:20px auto}
+    </style>
+</head>
+<body>
+
+    <div id="bg"><i></i><b></b></div>
+
+    <!-- SPLASH SCREEN -->
+    <div id="splash" class="screen on">
+        <div class="logo">
+            <small>WORLDWIDE ONLINE</small>
+            <h1><span>hand<br>cricket.play</span></h1>
+        </div>
+        <button class="btn g" style="margin-top:40px;" onclick="nextScreen('login')">TAP TO PLAY</button>
+    </div>
+
+    <!-- LOGIN SCREEN -->
+    <div id="login" class="screen">
+        <h2>ENTER NAME</h2>
+        <input type="text" id="username" placeholder="Your Name" maxlength="12">
+        <button class="btn g" onclick="connectOnline()">FIND REAL PLAYER</button>
+        <button class="btn k" onclick="playCPU()">PLAY VS CPU</button>
+    </div>
+
+    <!-- MATCHMAKING SCREEN -->
+    <div id="matchmaking" class="screen">
+        <h2>SEARCHING...</h2>
+        <div class="sp"></div>
+        <p id="search-text" style="color:#aaa; margin-top:10px;">Finding an opponent...</p>
+    </div>
+
+    <!-- GAME SCREEN -->
+    <div id="game" class="screen">
+        <div class="top">
+            <div class="chip">YOU: <b id="ui-name">GUEST</b></div>
+            <button class="btn k" style="margin:0;padding:8px 12px;width:auto;" onclick="quitGame()">QUIT</button>
+        </div>
+        <div class="sb">
+            <div class="tm"><i>YOU</i><div class="sv" id="user-score">0</div></div>
+            <div class="vs">VS</div>
+            <div class="tm"><i id="opp-name">WAITING...</i><div class="sv" id="cpu-score">0</div></div>
+        </div>
+        <div class="mid">
+            <div id="msg">Pick a number!</div>
+            <div class="duel">
+                <div class="card u" id="user-choice">-</div>
+                <div class="card c" id="cpu-choice">-</div>
+            </div>
+        </div>
+        <div class="keys" id="keys">
+            <div class="kg" id="kg"></div>
+        </div>
+    </div>
+
+    <script>
+        // 🚨 CONNECTS TO YOUR RENDER SERVER AUTOMATICALLY 🚨
+        const socket = io(); 
+        
+        var username = "GUEST", mode = "cpu";
+        var userScore = 0, cpuScore = 0;
+        var isMyTurn = true, isAnimating = false, isGameOver = false;
+        var roomId = null, myNum = null, oppNum = null, target = 0, phase = "batting";
+
+        const kg = document.getElementById('kg');
+        for(let i=1; i<=10; i++) {
+            let b = document.createElement('div');
+            b.className = 'key';
+            b.innerText = i;
+            b.onclick = () => play(i);
+            kg.appendChild(b);
+        }
+
+        function nextScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('on'));
+            document.getElementById(id).classList.add('on');
+        }
+
+        function connectOnline() {
+            let val = document.getElementById('username').value.trim();
+            if(!val) return alert("Enter a name!");
+            username = val.toUpperCase();
+            document.getElementById('ui-name').innerText = username;
+            
+            mode = "online";
+            socket.connect();
+            socket.emit('login', { username: username });
+            
+            nextScreen('matchmaking');
+            socket.emit('findRandom');
+        }
+
+        function playCPU() {
+            let val = document.getElementById('username').value.trim();
+            if(!val) return alert("Enter a name!");
+            username = val.toUpperCase();
+            document.getElementById('ui-name').innerText = username;
+            
+            mode = "cpu";
+            startGameUI("CPU_BOT");
+            isMyTurn = true;
+        }
+
+        socket.on('waitingForMatch', () => {
+            document.getElementById('search-text').innerText = "Waiting for players...";
+        });
+
+        socket.on('matchFound', (data) => {
+            roomId = data.roomId;
+            startGameUI(data.opponentName);
+            isMyTurn = data.isP1;
+            if(isMyTurn) {
+                document.getElementById('msg').innerText = "You bat first!";
+                phase = "batting";
+            } else {
+                document.getElementById('msg').innerText = "Opponent bats first! (Waiting)";
+                phase = "bowling";
+                document.getElementById('keys').classList.add('lock');
+            }
+        });
+
+        function startGameUI(oppName) {
+            userScore = 0; cpuScore = 0;
+            document.getElementById('user-score').innerText = '0';
+            document.getElementById('cpu-score').innerText = '0';
+            document.getElementById('opp-name').innerText = oppName;
+            document.getElementById('user-choice').innerText = '-';
+            document.getElementById('cpu-choice').innerText = '-';
+            document.getElementById('keys').classList.remove('lock');
+            nextScreen('game');
+        }
+
+        function play(num) {
+            if(isAnimating || isGameOver) return;
+            if(mode === 'online' && !isMyTurn) return;
+
+            isAnimating = true;
+            myNum = num;
+            document.getElementById('user-choice').innerText = num;
+            document.getElementById('msg').innerText = "...";
+
+            if(mode === 'cpu') {
+                setTimeout(() => {
+                    oppNum = Math.floor(Math.random()*10)+1;
+                    resolveRound();
+                }, 500);
+            } else {
+                socket.emit('playNumber', { roomId: roomId, number: num });
+            }
+        }
+
+        socket.on('opponentPlayed', (data) => {
+            oppNum = data.number;
+            resolveRound();
+        });
+
+        function resolveRound() {
+            document.getElementById('cpu-choice').innerText = oppNum;
+            setTimeout(() => {
+                if(phase === "batting") {
+                    if(myNum === oppNum) {
+                        document.getElementById('msg').innerText = "OUT!";
+                        document.getElementById('msg').style.color = "#ff3b4e";
+                        setTimeout(() => {
+                            phase = "bowling"; target = userScore + 1;
+                            document.getElementById('msg').innerText = "TARGET: " + target;
+                            document.getElementById('msg').style.color = "#5ee7ff";
+                            isMyTurn = false; isAnimating = false;
+                            if(mode === 'online') document.getElementById('keys').classList.add('lock');
+                        }, 1500);
+                    } else {
+                        userScore += myNum;
+                        document.getElementById('user-score').innerText = userScore;
+                        document.getElementById('msg').innerText = "SCORED " + myNum;
+                        document.getElementById('msg').style.color = "#fff";
+                        isAnimating = false; isMyTurn = (mode === 'cpu');
+                    }
+                } else {
+                    if(myNum === oppNum) {
+                        document.getElementById('msg').innerText = "OUT! YOU WIN!";
+                        document.getElementById('msg').style.color = "#1fc455";
+                        isGameOver = true;
+                        setTimeout(() => { alert("You won!"); quitGame(); }, 1500);
+                    } else {
+                        cpuScore += oppNum;
+                        document.getElementById('cpu-score').innerText = cpuScore;
+                        document.getElementById('msg').innerText = "OPPONENT SCORED " + oppNum;
+                        document.getElementById('msg').style.color = "#fff";
+                        if(cpuScore >= target) {
+                            document.getElementById('msg').innerText = "OPPONENT WINS!";
+                            document.getElementById('msg').style.color = "#ff3b4e";
+                            isGameOver = true;
+                            setTimeout(() => { alert("Opponent chased the target."); quitGame(); }, 1500);
+                        } else {
+                            isAnimating = false; isMyTurn = (mode === 'cpu');
+                        }
+                    }
+                }
+            }, 600);
+        }
+
+        function quitGame() {
+            if(mode === 'online') socket.disconnect();
+            nextScreen('login');
+            isGameOver = true;
+        }
+    </script>
+</body>
+</html>
